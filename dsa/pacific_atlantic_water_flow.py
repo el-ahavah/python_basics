@@ -1,50 +1,40 @@
 """DSA Exercise: Pacific Atlantic Water Flow.
 
-Return coordinates from which water can flow to both oceans.
+Return every cell from which water can reach both oceans.
 """
 
-
 def pacific_atlantic(heights: list[list[int]]) -> list[list[int]]:
-    """Find cells that can reach both the Pacific and Atlantic oceans."""
+    """Return sorted [row, column] coordinates that reach both oceans."""
     if not heights or not heights[0]:
         return []
     rows, columns = len(heights), len(heights[0])
 
-    def reachable(starts: list[tuple[int, int]]) -> set[tuple[int, int]]:
+    def reverse_reachable(starts: list[tuple[int, int]]) -> set[tuple[int, int]]:
+        # Reverse the water direction: move from a cell to equal-or-higher cells.
         seen = set(starts)
         stack = list(starts)
         while stack:
             row, column = stack.pop()
-            for next_row, next_column in (
-                (row - 1, column), (row + 1, column),
-                (row, column - 1), (row, column + 1),
-            ):
-                position = (next_row, next_column)
-                if (
-                    0 <= next_row < rows
-                    and 0 <= next_column < columns
-                    and position not in seen
-                    and heights[next_row][next_column] >= heights[row][column]
-                ):
-                    seen.add(position)
-                    stack.append(position)
+            for nr, nc in ((row - 1, column), (row + 1, column),
+                           (row, column - 1), (row, column + 1)):
+                if (0 <= nr < rows and 0 <= nc < columns
+                        and (nr, nc) not in seen
+                        and heights[nr][nc] >= heights[row][column]):
+                    seen.add((nr, nc))
+                    stack.append((nr, nc))
         return seen
 
-    pacific_starts = (
-        [(row, 0) for row in range(rows)]
-        + [(0, column) for column in range(columns)]
-    )
-    atlantic_starts = (
-        [(row, columns - 1) for row in range(rows)]
-        + [(rows - 1, column) for column in range(columns)]
-    )
-    both = reachable(pacific_starts) & reachable(atlantic_starts)
-    return [[row, column] for row, column in sorted(both)]
+    pacific = ([(r, 0) for r in range(rows)]
+               + [(0, c) for c in range(columns)])
+    atlantic = ([(r, columns - 1) for r in range(rows)]
+                + [(rows - 1, c) for c in range(columns)])
+    common = reverse_reachable(pacific) & reverse_reachable(atlantic)
+    return [[r, c] for r, c in sorted(common)]
 
 
 def main() -> None:
-    sample = [[1, 2, 2, 3], [3, 2, 3, 4], [2, 4, 5, 3], [6, 7, 1, 4]]
-    print(pacific_atlantic(sample))
+    heights = [[1, 2, 2, 3], [3, 2, 3, 4], [2, 4, 5, 3], [6, 7, 1, 4]]
+    print(pacific_atlantic(heights))
 
 
 if __name__ == "__main__":
